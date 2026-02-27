@@ -1,0 +1,18 @@
+# Ignore dataset
+data/
+img_align_celeba/
+photos/
+sketches/
+
+# Ignore checkpoints
+checkpoints/
+
+# Ignore environment
+venv/
+__pycache__/
+*.pyc
+
+# Ignore large files
+*.pth
+*.pt
+*.zip
