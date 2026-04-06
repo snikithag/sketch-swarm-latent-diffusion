@@ -1,5 +1,7 @@
+"""Legacy single-step latent denoiser (not a DDPM). Prefer `ddpm_latent.LatentDDPM`."""
 import torch
 import torch.nn as nn
+
 
 class LatentDiffusion(nn.Module):
     def __init__(self, latent_dim=64):

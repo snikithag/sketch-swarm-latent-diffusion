@@ -1,0 +1,53 @@
+Sketch Swarm / sketch-to-face — run order (project root)
+
+1) Environment (Windows example: use Python 3.12 if 3.13 breaks torch)
+   py -3.12 -m venv venv
+   venv\Scripts\activate
+   pip install -r requirements.txt
+   python smoke_test.py
+
+2) Data (paired filenames in data/sketches and data/photos)
+   python utils/create_sketches.py --input-dir <photos_folder> --output-dir data/sketches
+
+3) Train
+   python train_vae.py
+   python train_ddpm.py
+
+4) Whale optimization (writes results/best_whale_params.json)
+   python optimize_beta.py
+
+5) Evaluate + figures
+   python evaluate.py
+   python evaluate.py --save-json
+   python compare_outputs.py --output results/compare_one.png
+   python save_results.py
+
+6) Smoke test (no weights)
+   python smoke_test.py
+
+7) Web UI
+   python web/app.py
+
+Logs: results/vae_metrics.csv, results/ddpm_metrics.csv
+
+Environment knobs (examples):
+   set SEED=42
+   set VAE_KL_WARMUP_EPOCHS=8
+   set MAX_DATASET_SAMPLES=2000
+
+=== For REAL face quality (not gray mush) ===
+Short runs (few epochs / tiny MAX_DATASET_SAMPLES) are only for debugging.
+For thesis-quality output:
+  - Remove MAX_DATASET_SAMPLES (use all pairs) or set a large value (e.g. 15000+).
+  - Train VAE at least 20–40 epochs; DDPM at least 15–30 epochs.
+  - Default train_vae now uses L1+MSE + optional VGG perceptual (see --perceptual-weight).
+  - Inference auto-loads vae_best.pth / ddpm_best.pth when present (USE_BEST_CKPT_INFERENCE=1).
+
+Example (overnight / GPU recommended):
+   set MAX_DATASET_SAMPLES=
+   set VAE_EPOCHS=35
+   set DDPM_EPOCHS=25
+   python train_vae.py
+   python train_ddpm.py
+   python optimize_beta.py
+   python compare_outputs.py --output results/compare_after_real_train.png

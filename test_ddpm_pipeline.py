@@ -1,74 +1,62 @@
-import torch
-from models.residual_vae import ResidualVAE
-from models.ddpm_latent import DDPM
-from utils.dataloader import SketchPhotoDataset
+"""Visual smoke test: VAE encode → latent DDPM refine → decode."""
+from __future__ import annotations
+
 import matplotlib.pyplot as plt
+import torch
 
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+import config as cfg
+from models.ddpm_latent import LatentDDPM
+from models.residual_vae import ResidualVAE
+from utils.dataloader import SketchPhotoDataset
 
-# Load dataset
-dataset = SketchPhotoDataset("data/sketches", "data/photos")
 
-# Load VAE
-vae = ResidualVAE(latent_dim=64).to(device)
-vae.load_state_dict(torch.load("checkpoints/vae.pth", map_location=device))
-vae.eval()
+def main() -> None:
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    vae_p = cfg.resolve_vae_ckpt_for_inference()
+    ddpm_p = cfg.resolve_ddpm_ckpt_for_inference()
+    if not vae_p.is_file() or not ddpm_p.is_file():
+        raise FileNotFoundError(f"Need VAE+DDPM checkpoints:\n{vae_p}\n{ddpm_p}")
 
-# Load DDPM
-ddpm = DDPM(latent_dim=64, timesteps=100).to(device)
-ddpm.load_state_dict(torch.load("checkpoints/ddpm.pth", map_location=device))
-ddpm.eval()
+    dataset = SketchPhotoDataset(cfg.SKETCH_DIR, cfg.PHOTO_DIR, image_size=cfg.IMAGE_SIZE)
+    vae = ResidualVAE(latent_dim=cfg.load_vae_latent_dim(), photo_channels=cfg.PHOTO_CHANNELS).to(device)
+    vae.load_state_dict(torch.load(vae_p, map_location=device), strict=True)
+    vae.eval()
 
-# Pick sample
-sketch, photo = dataset[0]
-sketch_input = sketch.unsqueeze(0).to(device)
+    ts, b0, b1 = cfg.load_ddpm_schedule()
+    ddpm = LatentDDPM(
+        latent_dim=cfg.load_vae_latent_dim(),
+        timesteps=ts,
+        beta_start=b0,
+        beta_end=b1,
+    ).to(device)
+    ddpm.load_state_dict(torch.load(ddpm_p, map_location=device), strict=True)
+    ddpm.eval()
 
-with torch.no_grad():
-    # Encode to latent
-    latent = vae.encode(sketch_input)
+    sketch, photo, _ = dataset[0]
+    sketch_input = sketch.unsqueeze(0).to(device)
 
-    # Start from noisy latent (strong noise)
-    z = latent + 0.3 * torch.randn_like(latent)
+    with torch.no_grad():
+        latent = vae.encode(sketch_input)
+        z_ref = ddpm.refine_latent(latent, noise_scale=cfg.load_whale_noise_scale())
+        generated = vae.decode(z_ref)
 
-    # Reverse diffusion process
-    for t in reversed(range(ddpm.timesteps)):
-        t_tensor = torch.full((z.shape[0],), t, device=device, dtype=torch.long)
+    generated = generated.squeeze(0).cpu()
+    plt.figure(figsize=(10, 3))
+    plt.subplot(1, 3, 1)
+    plt.title("Sketch")
+    plt.imshow(sketch.squeeze(), cmap="gray")
+    plt.axis("off")
+    plt.subplot(1, 3, 2)
+    plt.title("Original")
+    plt.imshow(photo.permute(1, 2, 0))
+    plt.axis("off")
+    plt.subplot(1, 3, 3)
+    plt.title("DDPM refined")
+    plt.imshow(generated.permute(1, 2, 0).clamp(0, 1))
+    plt.axis("off")
+    plt.tight_layout()
+    plt.show()
 
-        predicted_noise = ddpm(z, t_tensor)
 
-        alpha = ddpm.alpha[t]
-        alpha_hat = ddpm.alpha_hat[t]
-        beta = ddpm.beta[t]
-
-        z = (1 / torch.sqrt(alpha)) * (
-            z - ((1 - alpha) / torch.sqrt(1 - alpha_hat)) * predicted_noise
-        )
-
-        if t > 0:
-            noise = torch.randn_like(z)
-            z += torch.sqrt(beta) * noise
-
-    refined_latent = z
-
-    # Decode refined latent
-    generated = vae.decode(refined_latent)
-
-# Move to CPU
-generated = generated.squeeze().cpu()
-photo = photo
-
-plt.figure(figsize=(10,4))
-
-plt.subplot(1,3,1)
-plt.title("Sketch")
-plt.imshow(sketch.squeeze(), cmap="gray")
-
-plt.subplot(1,3,2)
-plt.title("Original")
-plt.imshow(photo.permute(1,2,0))
-
-plt.subplot(1,3,3)
-plt.title("DDPM Output")
-plt.imshow(generated.permute(1,2,0))
-
-plt.show()
+if __name__ == "__main__":
+    main()

@@ -1,57 +1,22 @@
-import torch
-from torch.utils.data import DataLoader
-from models.residual_vae import ResidualVAE
-from models.latent_diffusion import LatentDiffusion
-from utils.dataloader import SketchPhotoDataset
-from tqdm import tqdm
-import os
+"""
+Legacy one-step latent denoiser trainer (not DDPM).
 
-def train():
+This project standardizes on `train_ddpm.py` + `models/ddpm_latent.py`.
+Kept only so older references fail loudly with guidance.
+"""
+from __future__ import annotations
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+import sys
 
-    dataset = SketchPhotoDataset("data/sketches", "data/photos")
-    loader = DataLoader(dataset, batch_size=4, shuffle=True, num_workers=0)
 
-    # Load trained VAE
-    vae = ResidualVAE(latent_dim=64).to(device)
-    vae.load_state_dict(torch.load("checkpoints/vae.pth", map_location=device))
-    vae.eval()
+def main() -> None:
+    print(
+        "train_diffusion.py is deprecated.\n"
+        "Use: python train_ddpm.py\n"
+        "The latent DDPM implements proper forward/reverse diffusion with noise prediction."
+    )
+    sys.exit(1)
 
-    diffusion = LatentDiffusion(latent_dim=64).to(device)
-
-    optimizer = torch.optim.Adam(diffusion.parameters(), lr=0.001)
-    criterion = torch.nn.MSELoss()
-
-    epochs = 3
-    beta = 0.05
-
-    for epoch in range(epochs):
-        total_loss = 0
-
-        for sketch, _ in tqdm(loader):
-            sketch = sketch.to(device)
-
-            with torch.no_grad():
-                latent = vae.encode(sketch)
-
-            noisy_latent = diffusion.add_noise(latent, beta)
-            denoised = diffusion(noisy_latent)
-
-            loss = criterion(denoised, latent)
-
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-
-            total_loss += loss.item()
-
-        print(f"Epoch {epoch+1}/{epochs} | Loss: {total_loss/len(loader)}")
-
-    os.makedirs("checkpoints", exist_ok=True)
-    torch.save(diffusion.state_dict(), "checkpoints/diffusion.pth")
-
-    print("Latent diffusion training complete.")
 
 if __name__ == "__main__":
-    train()
+    main()

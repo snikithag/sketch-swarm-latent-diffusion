@@ -1,0 +1,9 @@
+{
+  "n_samples": 30,
+  "mse_vae_mean": 0.06099614401658376,
+  "mse_refined_mean": 0.0610040827964743,
+  "mse_delta_vae_minus_refined": -7.938779890540038e-06,
+  "psnr_refined_mean": 12.402281748409225,
+  "ssim_refined_mean": 0.3373715579509735,
+  "whale_noise_scale": 1.8
+}

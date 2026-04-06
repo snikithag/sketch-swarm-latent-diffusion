@@ -1,0 +1,12 @@
+{
+  "best_noise_scale": 1.8,
+  "best_mse": 0.06752236932516098,
+  "bounds": [
+    0.3,
+    1.8
+  ],
+  "whales": 6,
+  "iterations": 4,
+  "val_samples": 8,
+  "seed": 42
+}
