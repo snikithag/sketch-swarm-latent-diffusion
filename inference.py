@@ -29,8 +29,8 @@ class SketchToFacePipeline:
         self.device = torch.device(
             device if device is not None else ("cuda" if torch.cuda.is_available() else "cpu")
         )
-        vae_ckpt = Path(vae_ckpt or cfg.resolve_vae_ckpt_for_inference())
-        ddpm_ckpt = Path(ddpm_ckpt or cfg.resolve_ddpm_ckpt_for_inference())
+        vae_ckpt = Path(vae_ckpt or cfg.VAE_CKPT)
+        ddpm_ckpt = Path(ddpm_ckpt or cfg.DDPM_CKPT)
 
         if not vae_ckpt.is_file():
             raise FileNotFoundError(f"VAE checkpoint missing: {vae_ckpt}")

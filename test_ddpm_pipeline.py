@@ -12,14 +12,12 @@ from utils.dataloader import SketchPhotoDataset
 
 def main() -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    vae_p = cfg.resolve_vae_ckpt_for_inference()
-    ddpm_p = cfg.resolve_ddpm_ckpt_for_inference()
-    if not vae_p.is_file() or not ddpm_p.is_file():
-        raise FileNotFoundError(f"Need VAE+DDPM checkpoints:\n{vae_p}\n{ddpm_p}")
+    if not cfg.VAE_CKPT.is_file() or not cfg.DDPM_CKPT.is_file():
+        raise FileNotFoundError("Need checkpoints/vae.pth and checkpoints/ddpm.pth")
 
     dataset = SketchPhotoDataset(cfg.SKETCH_DIR, cfg.PHOTO_DIR, image_size=cfg.IMAGE_SIZE)
     vae = ResidualVAE(latent_dim=cfg.load_vae_latent_dim(), photo_channels=cfg.PHOTO_CHANNELS).to(device)
-    vae.load_state_dict(torch.load(vae_p, map_location=device), strict=True)
+    vae.load_state_dict(torch.load(cfg.VAE_CKPT, map_location=device), strict=True)
     vae.eval()
 
     ts, b0, b1 = cfg.load_ddpm_schedule()
@@ -29,7 +27,7 @@ def main() -> None:
         beta_start=b0,
         beta_end=b1,
     ).to(device)
-    ddpm.load_state_dict(torch.load(ddpm_p, map_location=device), strict=True)
+    ddpm.load_state_dict(torch.load(cfg.DDPM_CKPT, map_location=device), strict=True)
     ddpm.eval()
 
     sketch, photo, _ = dataset[0]

@@ -25,13 +25,9 @@ CHECKPOINT_DIR = Path(os.environ.get("SKETCH_SWARM_CKPT", PROJECT_ROOT / "checkp
 RESULTS_DIR = Path(os.environ.get("SKETCH_SWARM_RESULTS", PROJECT_ROOT / "results"))
 
 VAE_CKPT = CHECKPOINT_DIR / "vae.pth"
-VAE_BEST_CKPT = CHECKPOINT_DIR / "vae_best.pth"
 VAE_HPARAMS_JSON = CHECKPOINT_DIR / "vae_hparams.json"
 DDPM_CKPT = CHECKPOINT_DIR / "ddpm.pth"
-DDPM_BEST_CKPT = CHECKPOINT_DIR / "ddpm_best.pth"
 DDPM_HPARAMS_JSON = CHECKPOINT_DIR / "ddpm_hparams.json"
-# Inference: prefer best-val checkpoints (lower recon / noise MSE during training).
-USE_BEST_CKPT_INFERENCE = os.environ.get("USE_BEST_CKPT_INFERENCE", "1").strip().lower() in ("1", "true", "yes")
 WHALE_PARAMS_JSON = RESULTS_DIR / "best_whale_params.json"
 
 # -----------------------------------------------------------------------------
@@ -108,18 +104,6 @@ def load_ddpm_schedule() -> tuple[int, float, float]:
         except (OSError, json.JSONDecodeError, TypeError, ValueError):
             pass
     return ts, b0, b1
-
-
-def resolve_vae_ckpt_for_inference() -> Path:
-    if USE_BEST_CKPT_INFERENCE and VAE_BEST_CKPT.is_file():
-        return VAE_BEST_CKPT
-    return VAE_CKPT
-
-
-def resolve_ddpm_ckpt_for_inference() -> Path:
-    if USE_BEST_CKPT_INFERENCE and DDPM_BEST_CKPT.is_file():
-        return DDPM_BEST_CKPT
-    return DDPM_CKPT
 
 
 def load_whale_noise_scale() -> float:

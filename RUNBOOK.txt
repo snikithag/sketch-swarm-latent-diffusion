@@ -34,20 +34,3 @@ Environment knobs (examples):
    set SEED=42
    set VAE_KL_WARMUP_EPOCHS=8
    set MAX_DATASET_SAMPLES=2000
-
-=== For REAL face quality (not gray mush) ===
-Short runs (few epochs / tiny MAX_DATASET_SAMPLES) are only for debugging.
-For thesis-quality output:
-  - Remove MAX_DATASET_SAMPLES (use all pairs) or set a large value (e.g. 15000+).
-  - Train VAE at least 20–40 epochs; DDPM at least 15–30 epochs.
-  - Default train_vae now uses L1+MSE + optional VGG perceptual (see --perceptual-weight).
-  - Inference auto-loads vae_best.pth / ddpm_best.pth when present (USE_BEST_CKPT_INFERENCE=1).
-
-Example (overnight / GPU recommended):
-   set MAX_DATASET_SAMPLES=
-   set VAE_EPOCHS=35
-   set DDPM_EPOCHS=25
-   python train_vae.py
-   python train_ddpm.py
-   python optimize_beta.py
-   python compare_outputs.py --output results/compare_after_real_train.png

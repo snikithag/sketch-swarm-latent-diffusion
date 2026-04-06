@@ -36,12 +36,8 @@ def main() -> None:
     cfg.ensure_dirs()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    vae_p = cfg.resolve_vae_ckpt_for_inference()
-    ddpm_p = cfg.resolve_ddpm_ckpt_for_inference()
-    if not vae_p.is_file() or not ddpm_p.is_file():
-        raise FileNotFoundError(
-            f"Need VAE+DDPM checkpoints (train_vae then train_ddpm). Tried:\n  {vae_p}\n  {ddpm_p}"
-        )
+    if not cfg.VAE_CKPT.is_file() or not cfg.DDPM_CKPT.is_file():
+        raise FileNotFoundError("Need checkpoints/vae.pth and checkpoints/ddpm.pth (train_vae then train_ddpm).")
 
     ddpm_ts, ddpm_b0, ddpm_b1 = cfg.load_ddpm_schedule()
     latent_d = cfg.load_vae_latent_dim()
@@ -54,7 +50,7 @@ def main() -> None:
     )
 
     vae = ResidualVAE(latent_dim=latent_d, photo_channels=cfg.PHOTO_CHANNELS).to(device)
-    vae.load_state_dict(torch.load(vae_p, map_location=device), strict=True)
+    vae.load_state_dict(torch.load(cfg.VAE_CKPT, map_location=device), strict=True)
     vae.eval()
 
     ddpm = LatentDDPM(
@@ -63,7 +59,7 @@ def main() -> None:
         beta_start=ddpm_b0,
         beta_end=ddpm_b1,
     ).to(device)
-    ddpm.load_state_dict(torch.load(ddpm_p, map_location=device), strict=True)
+    ddpm.load_state_dict(torch.load(cfg.DDPM_CKPT, map_location=device), strict=True)
     ddpm.eval()
 
     # Fixed validation batch tensors (deterministic encode for fair comparison)

@@ -31,9 +31,8 @@ def train() -> None:
     cfg.ensure_dirs()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-    vae_path = cfg.resolve_vae_ckpt_for_inference()
-    if not vae_path.is_file():
-        raise FileNotFoundError(f"Train VAE first; missing {vae_path}")
+    if not cfg.VAE_CKPT.is_file():
+        raise FileNotFoundError(f"Train VAE first; missing {cfg.VAE_CKPT}")
 
     dataset = SketchPhotoDataset(
         cfg.SKETCH_DIR,
@@ -52,7 +51,7 @@ def train() -> None:
 
     latent_d = cfg.load_vae_latent_dim()
     vae = ResidualVAE(latent_dim=latent_d, photo_channels=cfg.PHOTO_CHANNELS).to(device)
-    vae.load_state_dict(torch.load(vae_path, map_location=device), strict=True)
+    vae.load_state_dict(torch.load(cfg.VAE_CKPT, map_location=device), strict=True)
     vae.eval()
 
     ddpm = LatentDDPM(
@@ -131,7 +130,6 @@ def train() -> None:
         json.dump(hparams, f, indent=2)
 
     print(f"Saved DDPM weights to {out_path}")
-    print(f"Inference will load DDPM from: {cfg.resolve_ddpm_ckpt_for_inference()}")
 
 
 if __name__ == "__main__":
